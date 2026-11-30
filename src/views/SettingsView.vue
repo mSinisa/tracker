@@ -15,6 +15,7 @@ const error = ref<string | null>(null)
 const editing = ref<Category | null>(null) // the category whose form is open
 const adding = ref(false) // the "new category" form is open
 const saving = ref(false)
+const deleting = ref(false)
 const formError = ref<string | null>(null)
 const saved = ref(false)
 
@@ -85,6 +86,22 @@ async function save(value: NewCategory) {
   }
 }
 
+async function remove() {
+  if (!services.value || !editing.value) return
+  const id = editing.value.id
+  deleting.value = true
+  formError.value = null
+  try {
+    await services.value.categories.deleteCategory(id)
+    categories.value = categories.value.filter((c) => c.id !== id)
+    closeForm()
+  } catch {
+    formError.value = 'That didn’t delete. Please try again.'
+  } finally {
+    deleting.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -129,8 +146,11 @@ onMounted(load)
         :initial="editing"
         :saving="saving"
         :error="formError"
+        deletable
+        :deleting="deleting"
         @save="save"
         @cancel="closeForm"
+        @delete="remove"
       />
     </BottomSheet>
 

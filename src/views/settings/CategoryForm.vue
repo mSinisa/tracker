@@ -11,8 +11,13 @@ const props = defineProps<{
   saving: boolean
   error: string | null
   presets?: { label: string; value: NewCategory }[] // quick picks, shown when adding
+  deletable?: boolean // shows "Delete category", when editing
+  deleting?: boolean
 }>()
-const emit = defineEmits<{ save: [value: NewCategory]; cancel: [] }>()
+const emit = defineEmits<{ save: [value: NewCategory]; cancel: []; delete: [] }>()
+
+/** Deleting also removes every check-in, so it takes a second tap. */
+const confirmingDelete = ref(false)
 
 type GoalType = Goal['type']
 
@@ -143,6 +148,27 @@ function save() {
         <template v-if="saving"><LoadingSpinner /> Saving…</template>
         <template v-else>Save</template>
       </button>
+    </div>
+
+    <div v-if="deletable" class="danger">
+      <button
+        v-if="!confirmingDelete"
+        type="button"
+        class="delete-start"
+        @click="confirmingDelete = true"
+      >
+        Delete category
+      </button>
+      <template v-else>
+        <p>Delete {{ initial.name }} and all its check-ins? This can’t be undone.</p>
+        <div class="actions">
+          <button type="button" class="cancel" @click="confirmingDelete = false">Keep</button>
+          <button type="button" class="delete" :disabled="deleting" @click="emit('delete')">
+            <template v-if="deleting"><LoadingSpinner /> Deleting…</template>
+            <template v-else>Delete</template>
+          </button>
+        </div>
+      </template>
     </div>
   </form>
 </template>
@@ -310,6 +336,35 @@ input {
   gap: 0.4rem;
   border: none;
   background: #2f6fdb;
+  color: #fff;
+  font-weight: 600;
+}
+
+.danger {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+  text-align: center;
+}
+
+.delete-start {
+  min-height: 44px;
+  border: none;
+  background: none;
+  color: #c0392b;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: none;
+  background: #c0392b;
   color: #fff;
   font-weight: 600;
 }
