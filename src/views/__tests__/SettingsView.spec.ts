@@ -98,6 +98,36 @@ describe('SettingsView', () => {
     expect(wrapper.get('.row').text()).toContain('8 per month')
   })
 
+  describe('deleting a category', () => {
+    it('asks first, then removes the category', async () => {
+      const wrapper = await mountSettings()
+      await wrapper.get('.row').trigger('click')
+      await wrapper.get('.delete-start').trigger('click')
+      expect(wrapper.text()).toContain('Delete Office days and all its check-ins?')
+      await wrapper.get('.delete').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+      expect(wrapper.findAll('.row:not(.add)')).toHaveLength(0)
+    })
+
+    it('Keep backs out without deleting', async () => {
+      const wrapper = await mountSettings()
+      await wrapper.get('.row').trigger('click')
+      await wrapper.get('.delete-start').trigger('click')
+      const keep = wrapper.findAll('button').find((b) => b.text() === 'Keep')!
+      await keep.trigger('click')
+      expect(wrapper.find('.delete').exists()).toBe(false)
+      await wrapper.get('.cancel').trigger('click')
+      expect(wrapper.get('.row').text()).toContain('Office days')
+    })
+
+    it('is not offered when adding', async () => {
+      const wrapper = await mountSettings()
+      await wrapper.get('.row.add').trigger('click')
+      expect(wrapper.find('.delete-start').exists()).toBe(false)
+    })
+  })
+
   describe('adding a category', () => {
     const rows = (w: Awaited<ReturnType<typeof mountSettings>>) =>
       w.findAll('.row:not(.add)').map((r) => r.text())
