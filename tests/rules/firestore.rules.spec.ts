@@ -27,6 +27,17 @@ const entry = {
   source: 'button',
 }
 
+const bill = {
+  name: 'Mortgage',
+  amount: 120000,
+  color: 'blue',
+  billing: { cycle: 'monthly', day: 1 },
+  createdAt: new Date('2026-12-01T09:00:00Z'),
+}
+
+const billPath = (household = 'home', id = 'mortgage') =>
+  `households/${household}/subscriptions/${id}`
+
 const categoryPath = (uid: string, id = 'office-days') => `users/${uid}/categories/${id}`
 const entryPath = (uid: string, id = 'office-days_2026-10-29') => `users/${uid}/entries/${id}`
 
@@ -210,5 +221,77 @@ describe('invalid entries are refused', () => {
 
   it('when checkedInAt is not a timestamp', async () => {
     await assertFails(write({ ...entry, checkedInAt: '2026-10-29T08:47:00Z' }))
+  })
+})
+
+describe('the household bills', () => {
+  it('both users can create, read, update, list and delete them', async () => {
+    for (const uid of [OWNER, WIFE]) {
+      const ref = signedIn(uid).doc(billPath())
+      await assertSucceeds(ref.set(bill))
+      await assertSucceeds(ref.get())
+      await assertSucceeds(ref.set({ ...bill, amount: 125000 }))
+      await assertSucceeds(signedIn(uid).collection('households/home/subscriptions').get())
+      await assertSucceeds(ref.delete())
+    }
+  })
+
+  it('one user sees the bill the other added', async () => {
+    await assertSucceeds(owner().doc(billPath()).set(bill))
+    await assertSucceeds(signedIn(WIFE).doc(billPath()).get())
+  })
+
+  it('accept weekly and yearly billing', async () => {
+    const weekly = { ...bill, billing: { cycle: 'weekly', weekday: 5 } }
+    const yearly = { ...bill, billing: { cycle: 'yearly', month: 3, day: 15 } }
+    await assertSucceeds(owner().doc(billPath('home', 'cleaner')).set(weekly))
+    await assertSucceeds(owner().doc(billPath('home', 'car-insurance')).set(yearly))
+  })
+
+  it('no other household can be used', async () => {
+    await assertFails(owner().doc(billPath('other')).set(bill))
+    await assertFails(owner().doc(billPath('other')).get())
+  })
+
+  it('strangers, signed-out users and non-Google sign-ins: refused', async () => {
+    await seed(billPath(), bill)
+    await assertFails(signedIn(STRANGER).doc(billPath()).get())
+    await assertFails(signedIn(STRANGER).doc(billPath()).set(bill))
+    await assertFails(signedOut().doc(billPath()).get())
+    await assertFails(signedIn(OWNER, 'password').doc(billPath()).get())
+  })
+})
+
+describe('invalid bills are refused', () => {
+  const write = (data: object, id = 'mortgage') => owner().doc(billPath('home', id)).set(data)
+
+  it('with an extra field or without createdAt', async () => {
+    await assertFails(write({ ...bill, note: 'hi' }))
+    const { createdAt: _createdAt, ...withoutDate } = bill
+    await assertFails(write(withoutDate))
+  })
+
+  it('with an empty or too long name', async () => {
+    await assertFails(write({ ...bill, name: '' }))
+    await assertFails(write({ ...bill, name: 'x'.repeat(41) }))
+  })
+
+  it('with an amount of 0, a fraction, text or a million', async () => {
+    await assertFails(write({ ...bill, amount: 0 }))
+    await assertFails(write({ ...bill, amount: 12.5 }))
+    await assertFails(write({ ...bill, amount: '1200' }))
+    await assertFails(write({ ...bill, amount: 100000000 }))
+  })
+
+  it('with bad billing', async () => {
+    await assertFails(write({ ...bill, billing: { cycle: 'monthly', day: 32 } }))
+    await assertFails(write({ ...bill, billing: { cycle: 'monthly', day: 1, month: 3 } }))
+    await assertFails(write({ ...bill, billing: { cycle: 'weekly', weekday: 0 } }))
+    await assertFails(write({ ...bill, billing: { cycle: 'yearly', month: 13, day: 1 } }))
+    await assertFails(write({ ...bill, billing: { cycle: 'daily' } }))
+  })
+
+  it('with an invalid id', async () => {
+    await assertFails(write(bill, 'My Mortgage'))
   })
 })

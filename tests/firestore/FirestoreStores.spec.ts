@@ -4,9 +4,11 @@ import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/
 import type { Firestore } from 'firebase/firestore'
 import { FirestoreCategoryStore } from '@/adapters/storage/FirestoreCategoryStore'
 import { FirestoreEntryStore } from '@/adapters/storage/FirestoreEntryStore'
+import { FirestoreSubscriptionStore } from '@/adapters/storage/FirestoreSubscriptionStore'
 import type { Category } from '@/core/domain/category'
 import { parseDay } from '@/core/domain/day'
 import type { Entry } from '@/core/domain/entry'
+import type { Subscription } from '@/core/domain/subscription'
 
 // The Firestore adapters against the local emulator, with the real security rules switched on:
 // every write here must also be allowed by firestore.rules.
@@ -36,6 +38,7 @@ const entry = (categoryId: string, date: string): Entry => ({
 let env: RulesTestEnvironment
 let categories: FirestoreCategoryStore
 let entries: FirestoreEntryStore
+let subscriptions: FirestoreSubscriptionStore
 
 beforeAll(async () => {
   env = await initializeTestEnvironment({
@@ -52,6 +55,7 @@ beforeEach(async () => {
     .firestore() as unknown as Firestore
   categories = new FirestoreCategoryStore(db, OWNER)
   entries = new FirestoreEntryStore(db, OWNER)
+  subscriptions = new FirestoreSubscriptionStore(db, 'home')
 })
 
 afterAll(async () => {
@@ -150,5 +154,41 @@ describe('FirestoreEntryStore', () => {
     await entries.save(entry('reading', '2026-10-02'))
     await entries.removeAllFor('office-days')
     expect(await entries.listAll()).toEqual([entry('reading', '2026-10-02')])
+  })
+})
+
+describe('FirestoreSubscriptionStore', () => {
+  const mortgage: Subscription = {
+    id: 'mortgage',
+    name: 'Mortgage',
+    amount: 120000,
+    color: 'blue',
+    billing: { cycle: 'monthly', day: 1 },
+  }
+  const cleaner: Subscription = {
+    id: 'cleaner',
+    name: 'Cleaner',
+    amount: 3000,
+    color: 'teal',
+    billing: { cycle: 'weekly', weekday: 5 },
+  }
+
+  it('saves, reads, lists, updates and removes bills of every cycle', async () => {
+    const insurance: Subscription = {
+      ...mortgage,
+      id: 'car-insurance',
+      name: 'Car insurance',
+      billing: { cycle: 'yearly', month: 3, day: 15 },
+    }
+    await subscriptions.save(mortgage)
+    await subscriptions.save(cleaner)
+    await subscriptions.save(insurance)
+    expect(await subscriptions.list()).toEqual(
+      expect.arrayContaining([mortgage, cleaner, insurance]),
+    )
+    await subscriptions.save({ ...mortgage, amount: 125000 })
+    expect(await subscriptions.get('mortgage')).toEqual({ ...mortgage, amount: 125000 })
+    await subscriptions.remove('mortgage')
+    expect(await subscriptions.get('mortgage')).toBeNull()
   })
 })

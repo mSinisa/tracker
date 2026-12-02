@@ -35,3 +35,9 @@ export function startOfWeek(day: Day): Day {
 export function startOfMonth(day: Day): Day {
   return `${day.slice(0, 8)}01` as Day
 }
+
+/** Whole days from one day to another: 1 Dec -> 4 Dec is 3. Negative when `to` is earlier. */
+export function daysBetween(from: Day, to: Day): number {
+  // Round, because a day across a daylight saving change is 23 or 25 hours long.
+  return Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000)
+}

@@ -4,6 +4,7 @@ import { FixedClock } from '@/adapters/clock/FixedClock'
 import type { Category } from '@/core/domain/category'
 import { parseDay } from '@/core/domain/day'
 import type { Entry } from '@/core/domain/entry'
+import type { Subscription } from '@/core/domain/subscription'
 
 export const office: Category = {
   id: 'office-days',
@@ -24,6 +25,22 @@ export const reading: Category = {
   name: 'Reading',
   color: 'orange',
   goal: { type: 'daily' },
+}
+
+export const mortgage: Subscription = {
+  id: 'mortgage',
+  name: 'Mortgage',
+  amount: 120000, // 1,200.00
+  color: 'blue',
+  billing: { cycle: 'monthly', day: 1 },
+}
+
+export const carInsurance: Subscription = {
+  id: 'car-insurance',
+  name: 'Car insurance',
+  amount: 60000, // 600.00 a year
+  color: 'green',
+  billing: { cycle: 'yearly', month: 3, day: 15 },
 }
 
 /** A check-in made with the button, e.g. entry('office-days', '2026-10-02'). */

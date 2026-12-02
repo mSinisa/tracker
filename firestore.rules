@@ -1,16 +1,24 @@
 rules_version = '2';
 
-// Only the allowed users, signed in with Google, may read or write, each only in their own
-// folder (users/{uid}/...). Everything else is denied.
+// Only the allowed users, signed in with Google, may read or write: each in their own folder
+// (users/{uid}/...), and both in the shared household (households/home/...). Everything else is
+// denied.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isOwner(userId) {
+    function isAllowedUser() {
       return request.auth != null
-        && request.auth.uid == userId
-        && userId in ["UBewZkSJljMq5acZykNuCjT2yZa2",  // Sinisa
-                      "dR3D6LbGSXex2DQG3weR6gD8tur1"]  // wife
+        && request.auth.uid in ["UBewZkSJljMq5acZykNuCjT2yZa2",  // Sinisa
+                                "dR3D6LbGSXex2DQG3weR6gD8tur1"]  // wife
         && request.auth.token.firebase.sign_in_provider == "google.com";
+    }
+
+    function isOwner(userId) {
+      return isAllowedUser() && request.auth.uid == userId;
+    }
+
+    function isHouseholdMember(householdId) {
+      return isAllowedUser() && householdId == "home";
     }
 
     function validId(id) {
@@ -46,6 +54,31 @@ service cloud.firestore {
       }
       allow read, delete: if isOwner(userId);
       allow create, update: if isOwner(userId) && validEntry();
+    }
+
+    match /households/{householdId}/subscriptions/{subscriptionId} {
+      function validBilling(b) {
+        return (b.cycle == "weekly" && b.keys().hasOnly(["cycle", "weekday"])
+                && b.weekday is int && b.weekday >= 1 && b.weekday <= 7)
+          || (b.cycle == "monthly" && b.keys().hasOnly(["cycle", "day"])
+              && b.day is int && b.day >= 1 && b.day <= 31)
+          || (b.cycle == "yearly" && b.keys().hasOnly(["cycle", "month", "day"])
+              && b.month is int && b.month >= 1 && b.month <= 12
+              && b.day is int && b.day >= 1 && b.day <= 31);
+      }
+
+      function validSubscription() {
+        let s = request.resource.data;
+        return s.keys().hasOnly(["name", "amount", "color", "billing", "createdAt"])
+          && validId(subscriptionId)
+          && s.name is string && s.name.size() > 0 && s.name.size() <= 40
+          && s.amount is int && s.amount >= 1 && s.amount <= 99999999
+          && s.color is string && s.color.size() <= 20
+          && s.createdAt is timestamp
+          && validBilling(s.billing);
+      }
+      allow read, delete: if isHouseholdMember(householdId);
+      allow create, update: if isHouseholdMember(householdId) && validSubscription();
     }
   }
 }

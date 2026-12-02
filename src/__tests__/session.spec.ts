@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { FixedClock } from '@/adapters/clock/FixedClock'
 import { InMemoryCategoryStore } from '@/adapters/storage/InMemoryCategoryStore'
 import { InMemoryEntryStore } from '@/adapters/storage/InMemoryEntryStore'
+import { InMemorySubscriptionStore } from '@/adapters/storage/InMemorySubscriptionStore'
 import type { Services } from '@/compositionRoot'
 import { parseDay } from '@/core/domain/day'
 import type { ForSigningIn, User } from '@/core/ports/out'
@@ -10,6 +11,7 @@ import { BackupService } from '@/core/services/BackupService'
 import { CategoryService } from '@/core/services/CategoryService'
 import { CheckInService } from '@/core/services/CheckInService'
 import { ProgressService } from '@/core/services/ProgressService'
+import { SubscriptionService } from '@/core/services/SubscriptionService'
 import { createSession } from '../session'
 
 /** A pretend sign-in: a driven adapter for ForSigningIn that needs no Google. */
@@ -49,6 +51,7 @@ function inMemoryServices(): { make: (uid: string) => Services; uids: string[] }
       progress: new ProgressService(categories, entries, clock),
       categories: new CategoryService(categories, entries),
       backup: new BackupService(categories, entries, clock),
+      subscriptions: new SubscriptionService(new InMemorySubscriptionStore(), clock),
     }
   }
   return { make, uids }

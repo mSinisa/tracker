@@ -3,14 +3,17 @@ import { SystemClock } from '@/adapters/clock/SystemClock'
 import { firestore } from '@/adapters/firebase/firestore'
 import { FirestoreCategoryStore } from '@/adapters/storage/FirestoreCategoryStore'
 import { FirestoreEntryStore } from '@/adapters/storage/FirestoreEntryStore'
+import { FirestoreSubscriptionStore } from '@/adapters/storage/FirestoreSubscriptionStore'
 import { BackupService } from '@/core/services/BackupService'
 import { CategoryService } from '@/core/services/CategoryService'
 import { CheckInService } from '@/core/services/CheckInService'
 import { ProgressService } from '@/core/services/ProgressService'
+import { SubscriptionService } from '@/core/services/SubscriptionService'
 import type {
   ForBackingUp,
   ForCheckingIn,
   ForManagingCategories,
+  ForManagingSubscriptions,
   ForSeeingProgress,
 } from '@/core/ports/in'
 import type { ForSigningIn } from '@/core/ports/out'
@@ -26,7 +29,11 @@ export interface Services {
   progress: ForSeeingProgress
   categories: ForManagingCategories
   backup: ForBackingUp
+  subscriptions: ForManagingSubscriptions
 }
+
+/** The one household whose bills both users share (the rules allow only this one). */
+const HOUSEHOLD = 'home'
 
 export function createAuth(): ForSigningIn {
   return new GoogleAuth()
@@ -42,5 +49,9 @@ export function createServices(uid: string): Services {
     progress: new ProgressService(categories, entries, clock),
     categories: new CategoryService(categories, entries),
     backup: new BackupService(categories, entries, clock),
+    subscriptions: new SubscriptionService(
+      new FirestoreSubscriptionStore(firestore, HOUSEHOLD),
+      clock,
+    ),
   }
 }

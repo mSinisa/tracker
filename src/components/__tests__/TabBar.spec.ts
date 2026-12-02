@@ -9,6 +9,7 @@ async function mountAt(path: string) {
     routes: [
       { path: '/', component: { template: '<p>today</p>' } },
       { path: '/calendar', component: { template: '<p>calendar</p>' } },
+      { path: '/bills', component: { template: '<p>bills</p>' } },
       { path: '/settings', component: { template: '<p>settings</p>' } },
     ],
   })
@@ -19,9 +20,14 @@ async function mountAt(path: string) {
 }
 
 describe('TabBar', () => {
-  it('shows the Today, Calendar and Settings tabs', async () => {
+  it('shows the Today, Calendar, Bills and Settings tabs', async () => {
     const { wrapper } = await mountAt('/')
-    expect(wrapper.findAll('a').map((a) => a.text())).toEqual(['Today', 'Calendar', 'Settings'])
+    expect(wrapper.findAll('a').map((a) => a.text())).toEqual([
+      'Today',
+      'Calendar',
+      'Bills',
+      'Settings',
+    ])
   })
 
   it('marks the tab of the current page', async () => {
