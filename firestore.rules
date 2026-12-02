@@ -8,8 +8,8 @@ service cloud.firestore {
 
     function isAllowedUser() {
       return request.auth != null
-        && request.auth.uid in ["UBewZkSJljMq5acZykNuCjT2yZa2",  // Sinisa
-                                "dR3D6LbGSXex2DQG3weR6gD8tur1"]  // wife
+        && request.auth.uid in ["UBewZkSJljMq5acZykNuCjT2yZa2",  // Sina
+                                "dR3D6LbGSXex2DQG3weR6gD8tur1"]  // Vir
         && request.auth.token.firebase.sign_in_provider == "google.com";
     }
 
