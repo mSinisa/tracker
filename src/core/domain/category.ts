@@ -1,4 +1,5 @@
 import type { Goal } from './goal'
+import { isValidId } from './id'
 
 export interface Category {
   id: string
@@ -7,11 +8,9 @@ export interface Category {
   goal: Goal
 }
 
-const ID_PATTERN = /^[a-z0-9-]{1,40}$/
-
 export function createCategory(input: Category): Category {
   const name = input.name.trim()
-  if (!ID_PATTERN.test(input.id)) throw new Error(`Invalid category id: ${input.id}`)
+  if (!isValidId(input.id)) throw new Error(`Invalid category id: ${input.id}`)
   if (name.length < 1 || name.length > 40) throw new Error('Name must be 1 to 40 characters')
   if (input.color.length > 20) throw new Error('Colour is too long')
   if (input.goal.type !== 'daily') {
@@ -22,15 +21,4 @@ export function createCategory(input: Category): Category {
     }
   }
   return { ...input, name }
-}
-
-/** Turns "Office days" into "office-days" for use as the id. */
-export function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '') // remove accents
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40)
 }

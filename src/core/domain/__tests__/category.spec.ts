@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createCategory, slugify, type Category } from '../category'
+import { createCategory, type Category } from '../category'
 
 const office: Category = {
   id: 'office-days',
@@ -27,12 +27,5 @@ describe('createCategory', () => {
   })
   it('accepts a daily goal without a target', () => {
     expect(createCategory({ ...office, goal: { type: 'daily' } }).goal.type).toBe('daily')
-  })
-})
-
-describe('slugify', () => {
-  it('turns a name into an id', () => {
-    expect(slugify('Office days')).toBe('office-days')
-    expect(slugify('Lectura nocturna!')).toBe('lectura-nocturna')
   })
 })

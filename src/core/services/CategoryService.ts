@@ -1,8 +1,7 @@
-import { createCategory, slugify, type Category } from '../domain/category'
+import { createCategory, type Category } from '../domain/category'
+import { freeId } from '../domain/id'
 import type { ForManagingCategories, NewCategory } from '../ports/in'
 import type { ForStoringCategories, ForStoringEntries } from '../ports/out'
-
-const MAX_ID_LENGTH = 40
 
 /** Implements the use cases behind the categories screen in Settings. */
 export class CategoryService implements ForManagingCategories {
@@ -16,7 +15,8 @@ export class CategoryService implements ForManagingCategories {
   }
 
   async addCategory(input: NewCategory): Promise<Category> {
-    const id = await this.freeIdFor(input.name)
+    const taken = new Set((await this.categories.list()).map((c) => c.id))
+    const id = freeId(input.name, taken)
     const category = createCategory({ id, ...input })
     await this.categories.save(category)
     return category
@@ -35,18 +35,5 @@ export class CategoryService implements ForManagingCategories {
     // Entries first: if this fails halfway, the category still exists and can be deleted again.
     await this.entries.removeAllFor(categoryId)
     await this.categories.remove(categoryId)
-  }
-
-  /** "Office days" -> "office-days", or "office-days-2", "-3"… when that id is taken. */
-  private async freeIdFor(name: string): Promise<string> {
-    const base = slugify(name)
-    if (!base) throw new Error('Name must contain letters or digits')
-    const taken = new Set((await this.categories.list()).map((c) => c.id))
-    let id = base
-    for (let n = 2; taken.has(id); n++) {
-      const suffix = `-${n}`
-      id = base.slice(0, MAX_ID_LENGTH - suffix.length) + suffix
-    }
-    return id
   }
 }

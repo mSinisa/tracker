@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 const tabs = [
   { to: '/', label: 'Today' },
   { to: '/calendar', label: 'Calendar' },
+  { to: '/bills', label: 'Bills' },
   { to: '/settings', label: 'Settings' },
 ]
 </script>
